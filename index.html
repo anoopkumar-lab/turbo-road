@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<meta name="theme-color" content="#d3122c">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Turbo Road</title>
+<meta name="claude:search" content="A 3D car racing game played from behind the car, in the style of modern console and phone racers. Race seven rivals over two laps, chase your own ghost in time trial, or weave through traffic against the clock. Four circuits: a palm coast, a red desert canyon, a snowy alpine pass and a neon night city. Four cars including an open-wheel racer, drifting, nitro boosts, three camera views, touch steering for phones, keyboard control and synthesised engine sound.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700&family=Racing+Sans+One&display=swap" rel="stylesheet">
+<style>
+/* plain variables, not light-dark(), so older phone browsers get colours too */
+:root{color-scheme:light dark;--red:#dc1230;--redd:#9f0a20;--card:#fff;--ink:#15171c;--mute:#5a5f6b;--line:#dcdfe5;--soft:#f0f2f5}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--card:#191b21;--ink:#f4f5f7;--mute:#a9aeb9;--line:#363a44;--soft:#262932}}
+:root[data-theme=dark]{color-scheme:dark;--card:#191b21;--ink:#f4f5f7;--mute:#a9aeb9;--line:#363a44;--soft:#262932}
+:root[data-theme=light]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:#1a2230;color:var(--ink);font:600 16px/1.35 Barlow,system-ui,sans-serif;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;position:relative}
+#cv{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0;touch-action:manipulation}
+button:focus-visible{outline:3px solid #ffd23e;outline-offset:2px}
+.r,h1,h2{font-family:"Racing Sans One",Barlow,sans-serif;font-weight:400;line-height:1;margin:0}
+.hide{display:none!important}
+svg{display:block}
+
+/* home */
+#home{position:absolute;left:0;top:0;right:0;bottom:0;display:flex;flex-direction:column;justify-content:space-between}
+.head{padding:16px 16px 0;display:flex;align-items:flex-start;justify-content:space-between}
+.head h1{font-size:clamp(42px,13vw,68px);color:#fff;text-shadow:0 3px 0 rgba(10,20,40,.55)}
+.ib{width:48px;height:48px;border-radius:50%;background:rgba(15,18,26,.62);color:#fff;display:grid;place-items:center;flex:none}
+.ib svg{width:24px;height:24px}
+.carpick{flex:1;display:flex;align-items:flex-end;justify-content:space-between;padding:0 12px 10px;min-height:120px}
+.panel{background:var(--card);width:100%;max-width:560px;margin:0 auto;padding:0 16px 16px;border-radius:18px 18px 0 0;max-height:72%;overflow-y:auto}
+.kerb{height:10px;margin:0 -16px 12px;background:repeating-linear-gradient(90deg,var(--red) 0 28px,#fff 28px 56px)}
+.car{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.car h2{font-size:24px;flex:none;width:112px}
+.st{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;font-size:13px;color:var(--mute)}
+.st i{display:block;height:7px;border-radius:4px;background:var(--line);margin-top:3px;overflow:hidden}
+.st b{display:block;height:100%;background:var(--red)}
+.tracks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.tracks button{border-radius:12px;overflow:hidden;background:var(--soft);font-size:13px;line-height:1.15;padding-bottom:6px;box-shadow:0 0 0 2px var(--line)}
+.tracks canvas{width:100%;height:auto;display:block;margin-bottom:5px}
+.tracks .on{box-shadow:0 0 0 4px var(--red)}
+.seg{display:flex;background:var(--soft);border-radius:12px;padding:4px;margin-bottom:8px}
+.seg button{flex:1;min-height:44px;border-radius:9px;color:var(--mute)}
+.seg .on{background:var(--ink);color:var(--card)}
+#info{color:var(--mute);font-size:15px;min-height:42px;margin:4px 2px 8px}
+.panel .go{position:sticky;bottom:0;z-index:1}
+.go{width:100%;min-height:62px;border-radius:14px;background:var(--red);color:#fff;font:400 30px "Racing Sans One",Barlow,sans-serif;box-shadow:inset 0 -5px 0 var(--redd)}
+.go:active{transform:translateY(2px)}
+
+/* race */
+#hud{position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:none;color:#fff}
+#hud button{pointer-events:auto}
+.top{position:absolute;left:12px;right:12px;top:12px;display:flex;justify-content:space-between;align-items:flex-start}
+.pl{background:rgba(15,18,26,.62);border-radius:14px;padding:8px 14px;min-width:104px}
+.pl .r{font-size:38px}.pl small{font-size:15px;display:block}
+.pl .r em{font-style:normal;font-size:20px}
+.right{display:flex;gap:8px;align-items:flex-start}
+#map{position:absolute;left:10px;top:112px;width:104px;height:104px}
+#dial{position:relative;width:104px;height:84px;text-align:center;padding-top:28px;text-shadow:0 2px 3px rgba(10,14,24,.8)}
+#dial svg{position:absolute;left:0;top:0;width:104px;height:104px}
+#dial .r{font-size:36px}#dial small{font-size:13px;display:block}
+.col{display:flex;flex-direction:column;gap:8px}
+#lights{position:absolute;left:0;right:0;top:25%;display:flex;justify-content:center;gap:8px}
+#lights i{width:44px;height:44px;border-radius:50%;background:#1b1e26;box-shadow:0 0 0 5px #0c0e13}
+#lights i.on{background:#ff1f2f;box-shadow:0 0 0 5px #0c0e13,0 0 26px 6px rgba(255,31,47,.7)}
+#hud::before{content:"";position:absolute;left:0;top:0;right:0;bottom:0;opacity:0;transition:opacity .25s;background:radial-gradient(ellipse at 50% 48%,transparent 45%,rgba(40,140,255,.42) 100%)}
+#hud.boost::before{opacity:1}
+#load{position:absolute;left:0;top:0;right:0;bottom:0;display:grid;place-items:center;text-align:center;padding:24px;background:rgba(16,21,32,.86);color:#fff;font:400 34px "Racing Sans One",Barlow,sans-serif}
+#cols{display:flex;gap:2px;margin:0 -7px 8px}
+#cols button{flex:1;height:44px;display:grid;place-items:center}
+#cols i{width:100%;max-width:46px;height:26px;border-radius:8px;box-shadow:inset 0 0 0 2px rgba(128,134,148,.5)}
+#cols .on i{box-shadow:0 0 0 3px var(--card),0 0 0 6px var(--red)}
+#big{position:absolute;left:0;right:0;top:24%;text-align:center;font-size:clamp(60px,22vw,120px);text-shadow:0 4px 0 rgba(10,20,40,.6)}
+#note{position:absolute;left:0;right:0;top:19%;text-align:center;font-size:30px;text-shadow:0 2px 0 rgba(10,20,40,.7);opacity:0;transition:opacity .2s}
+#note.on{opacity:1}
+.pad{position:absolute;border-radius:24px;background:rgba(15,18,26,.5);box-shadow:inset 0 0 0 2px rgba(255,255,255,.5);color:#fff;display:grid;place-items:center;touch-action:none;font-size:15px}
+.pad svg{width:46%;height:auto;margin:0 auto}
+.pad.dn{background:rgba(255,255,255,.42)}
+#bL,#bR{width:min(29vw,132px);height:min(29vw,132px);bottom:22px}
+#bL{left:12px}#bR{right:12px}
+#bB,#bN{width:min(22vw,96px);height:min(20vw,84px);bottom:calc(min(29vw,132px) + 36px);align-content:center;gap:4px}
+#bB{left:12px}#bN{right:12px;background:rgba(0,104,190,.72)}
+#bN.no{background:rgba(15,18,26,.5);color:rgba(255,255,255,.65)}
+#pips{display:flex;gap:4px;justify-content:center}
+#pips i{width:14px;height:14px;border-radius:4px;background:rgba(255,255,255,.25);overflow:hidden;position:relative}
+#pips b{position:absolute;left:0;bottom:0;width:100%;background:#8fe3ff}
+
+/* sheets */
+.sheet{position:absolute;left:0;top:0;right:0;bottom:0;background:rgba(10,14,24,.55);display:flex;align-items:center;justify-content:center;padding:16px}
+.box{background:var(--card);border-radius:18px;padding:0 16px 16px;width:100%;max-width:420px;max-height:100%;overflow-y:auto}
+.box h2{font-size:42px;margin-bottom:4px}
+.box p{margin:0 0 12px;color:var(--mute)}
+.box ol{list-style:none;margin:0 0 14px;padding:0}
+.box li{display:flex;gap:10px;align-items:center;padding:5px 8px;border-radius:8px}
+.box li span:nth-child(3){flex:1}
+.box li i{width:14px;height:14px;border-radius:4px}
+.box li.me{background:var(--soft);font-weight:700}
+.box li u{text-decoration:none;font-variant-numeric:tabular-nums}
+.two{display:flex;gap:10px;margin-top:10px}
+.sec{flex:1;min-height:50px;border-radius:12px;background:var(--soft)}
+.keys{display:none}
+@media(hover:hover) and (pointer:fine){.keys{display:block}.pad{opacity:.55}}
+@media(orientation:landscape) and (max-height:620px){
+ #home{flex-direction:row}.head{flex:1;gap:8px;align-items:flex-start}.head h1{font-size:44px}
+ .carpick{position:absolute;left:0;width:calc(100% - 400px);bottom:0;min-height:0}
+ .panel{width:400px;margin:0;max-height:100%;height:100%;border-radius:0}
+ #map{left:130px;top:6px}#big{top:20%;font-size:84px}#lights{top:18%}#note{top:12%}
+ #bL,#bR{width:104px;height:104px;bottom:16px}#bL{left:16px}#bR{right:16px}
+ #bB,#bN{width:88px;height:76px;bottom:16px}#bB{left:132px}#bN{right:132px}
+}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<div id="home">
+  <div class="head"><h1>Turbo<br>Road</h1><div class="col"><button class="ib mute" id="mute1" aria-label="Sound on or off"></button><button class="ib hide" id="full" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5" fill="none" stroke="currentColor" stroke-width="2.6"/></svg></button></div></div>
+  <div class="carpick">
+    <button class="ib" id="prevCar" aria-label="Previous car"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8" fill="none" stroke="currentColor" stroke-width="3.5"/></svg></button>
+    <button class="ib" id="nextCar" aria-label="Next car"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8" fill="none" stroke="currentColor" stroke-width="3.5"/></svg></button>
+  </div>
+  <div class="panel"><div class="kerb"></div>
+    <div class="car"><h2 id="carName"></h2><div class="st" id="stats"></div></div>
+    <div id="cols"></div>
+    <div class="tracks" id="tracks"></div>
+    <div class="seg" id="modes"></div>
+    <div class="seg" id="diffs"></div>
+    <div id="info"></div>
+    <button class="go" id="start">Start race</button>
+  </div>
+</div>
+
+<div id="hud" class="hide">
+  <div class="top">
+    <div class="pl"><div class="r" id="hPos"></div><small id="hLap"></small><small id="hTime"></small></div>
+    <div class="right"><div id="dial"><svg viewBox="0 0 104 104"><path d="M22 86A44 44 0 1 1 82 86" fill="rgba(15,18,26,.5)" stroke="rgba(255,255,255,.28)" stroke-width="8"/><path id="arc" d="M22 86A44 44 0 1 1 82 86" fill="none" stroke="#ffd23e" stroke-width="8" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/></svg><div class="r" style="position:relative" id="hSpd">0</div><small style="position:relative">km/h</small></div>
+    <div class="col"><button class="ib" id="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zm8 0h4v16h-4z" fill="currentColor"/></svg></button><button class="ib" id="camB" aria-label="Change camera"><svg viewBox="0 0 24 24"><path d="M3 7h12v10H3zm13 4 5-3v8l-5-3z" fill="currentColor"/></svg></button></div></div>
+  </div>
+  <canvas id="map" width="200" height="200"></canvas>
+  <div id="lights"><i></i><i></i><i></i><i></i><i></i></div>
+  <div id="note" class="r"></div>
+  <div id="big" class="r"></div>
+  <button class="pad" id="bB">Brake</button>
+  <button class="pad" id="bN"><span>Nitro</span><span id="pips"></span></button>
+  <button class="pad" id="bL" aria-label="Steer left"><svg viewBox="0 0 24 24"><path d="M17 3v18L4 12z" fill="currentColor"/></svg></button>
+  <button class="pad" id="bR" aria-label="Steer right"><svg viewBox="0 0 24 24"><path d="M7 3v18l13-9z" fill="currentColor"/></svg></button>
+</div>
+
+<div id="pauseS" class="sheet hide"><div class="box"><div class="kerb"></div>
+  <h2>Paused</h2>
+  <p>The car accelerates by itself. Steer with the arrows. Tap Brake while turning to drift, and hold the turn to keep sliding. Drifts and blue canisters fill Nitro. The line on the road turns red where you should brake.</p>
+  <p class="keys">Keyboard: arrow keys or A and D to steer, down to brake, space for nitro, C for camera, P to pause, M for sound.</p>
+  <button class="go" id="resume">Resume</button>
+  <div class="two"><button class="sec" id="restart">Restart</button><button class="sec mute2" id="mute2"></button><button class="sec" id="quit">Home</button></div>
+</div></div>
+
+<div id="endS" class="sheet hide"><div class="box"><div class="kerb"></div>
+  <h2 id="eT"></h2><p id="eP"></p><ol id="eL"></ol>
+  <button class="go" id="again">Race again</button>
+  <div class="two"><button class="sec" id="next">Next track</button><button class="sec" id="toHome">Home</button></div>
+</div></div>
+
+<div id="load">Loading Turbo Road</div>
+<script src="three.min.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

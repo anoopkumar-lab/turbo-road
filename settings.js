@@ -1,5 +1,5 @@
 /* Player settings, tilt steering and vibration. Loaded before game.js. */
-const OPT=Object.assign({nitro:'all',steer:'buttons',sens:1,vib:1,zero:0},(()=>{try{return JSON.parse(localStorage.getItem('turbo-opt'))||{}}catch(e){return{}}})());
+const OPT=Object.assign({nitro:'all',steer:'buttons',sens:1,vib:1,zero:0,gfx:'auto',voice:1},(()=>{try{return JSON.parse(localStorage.getItem('turbo-opt'))||{}}catch(e){return{}}})());
 const saveOpt=()=>{try{localStorage.setItem('turbo-opt',JSON.stringify(OPT))}catch(e){}};
 
 /* vibration: works in Android browsers, ignored elsewhere */
@@ -22,12 +22,14 @@ const SETS=[
  ['nitro','Pressing Nitro again while boosting',[['all','Uses all of it'],['one','Does nothing']]],
  ['steer','Steering',[['buttons','Buttons'],['tilt','Tilt the phone']]],
  ['sens','Tilt sensitivity',[[.7,'Low'],[1,'Medium'],[1.45,'High']]],
- ['vib','Vibration',[[1,'On'],[0,'Off']]]];
+ ['vib','Vibration',[[1,'On'],[0,'Off']]],
+ ['gfx','Graphics',[['auto','Auto'],['high','High, HDR'],['low','Low, smoother']]],
+ ['voice','Rally co-driver voice',[[1,'On'],[0,'Off']]]];
 function paintSet(msg){const el=document.getElementById('setL');
  el.innerHTML=SETS.filter(s=>s[0]!=='sens'||OPT.steer==='tilt').map(([k,t,o])=>`<p class="sl">${t}</p><div class="seg">${o.map(([v,n],i)=>`<button id="o-${k}-${i}" class="${OPT[k]===v?'on':''}" aria-pressed="${OPT[k]===v}">${n}</button>`).join('')}</div>`).join('')
   +(OPT.steer==='tilt'?'<div id="tiltBar"><i id="tiltDot"></i></div><button class="sec" id="zero" style="width:100%">Set this as straight ahead</button>':'')
   +`<p class="sl" id="setMsg" role="status">${msg||(OPT.vib&&!Vib.can?'This browser has no vibration support.':'')}</p>`;
- SETS.forEach(([k,,o])=>o.forEach(([v],i)=>{const b=document.getElementById(`o-${k}-${i}`);if(b)b.onclick=async()=>{OPT[k]=v;let m='';if(k==='vib'&&v)Vib.go([60,40,60]);
+ SETS.forEach(([k,,o])=>o.forEach(([v],i)=>{const b=document.getElementById(`o-${k}-${i}`);if(b)b.onclick=async()=>{OPT[k]=v;let m='';if(k==='gfx'&&typeof gfxSet==='function')gfxSet();if(k==='vib'&&v)Vib.go([60,40,60]);
    if(k==='steer'&&v==='tilt'&&!await Tilt.start()){OPT.steer='buttons';m='No tilt reading arrived, so steering stays on buttons. Tilt needs a phone, and the game opened in its own browser tab rather than inside the Claude app.'}
    saveOpt();paintSet(m);document.body.classList.toggle('tilt',!!tilting())}}));
  const z=document.getElementById('zero');if(z)z.onclick=()=>{OPT.zero=Tilt.raw;saveOpt();paintSet('Straight ahead is set.')}}

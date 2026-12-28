@@ -332,7 +332,8 @@ function traffic(ahead,c){const t=TC[Math.random()*TC.length|0],x=[-4.6,0,4.6][M
 function pilot(){ // follows the racing line and goes round slower cars
  const T=G.T;let tx=at(T,T.line,G.s+G.v*.35)*.85;for(const c of G.cars){const z=wrap(c.s-G.s,T.L);if(z>0&&z<12+Math.max(0,G.v-c.v)*1.6&&c.v<G.v+1&&Math.abs(c.x-tx)<2.6)tx=c.x>0?c.x-3.1:c.x+3.1}
  return clamp((tx-G.x)*.16-G.mv*3.2,-1,1)}
-function nitro(){if(!G||G.demo||G.cd>0||G.over||G.nt>0||G.nit<1)return;G.nit--;G.nt=2.1;Snd.up(300,500,800);$('hud').classList.add('boost')}
+/* one press uses one tank; pressing again during a boost pours in the rest, if the setting allows */
+function nitro(){if(!G||G.demo||G.cd>0||G.over||G.nit<1)return;if(G.nt>0){if(OPT.nitro!=='all')return;const n=Math.floor(G.nit);G.nit-=n;G.nb+=n;G.nt=Math.max(G.nt,2.1)+n*.5;note('Full nitro!')}else{G.nit--;G.nb=1;G.nt=2.1}Vib.nitro(G.nb);Snd.up(300,500,800);$('hud').classList.add('boost')}
 function note(s){const n=$('note');n.textContent=s;n.classList.add('on');clearTimeout(note.t);note.t=setTimeout(()=>n.classList.remove('on'),1100)}
 
 function step(dt){
@@ -340,10 +341,10 @@ function step(dt){
  if(G.cd>0){G.cd-=dt;const n=clamp(Math.floor(5.4-G.cd),0,5);if(n!==G.lit&&G.cd>0){G.lit=n;Snd.tone(420,.16,.3);lamps(n)}
   if(G.cd<=0){lamps(0);$('lights').classList.add('hide');note('Go!');Snd.tone(880,.6,.35)}G.v=0;return}
  if(G.demo)return;
- G.t+=dt;const auto=G.over,steer=auto?pilot():key.r-key.l,help=auto?.8:[.66,.6,.46][P.diff],k=at(T,T.k,G.s),off=Math.abs(G.x)>HALF+1.2;
+ G.t+=dt;const auto=G.over,steer=auto?pilot():tilting()&&!key.r&&!key.l?Tilt.v:key.r-key.l,help=auto?.8:[.66,.6,.46][P.diff],k=at(T,T.k,G.s),off=Math.abs(G.x)>HALF+1.2;
  // speed
  let top=car.top,tow=0;for(const c of G.cars){const z=wrap(c.s-G.s,L);if(z>5&&z<24&&Math.abs(c.x-G.x)<1.3)tow=1}
- if(tow)top*=1.03;let acc=car.acc;if(G.nt>0){G.nt-=dt;top*=1.2;acc*=2;if(G.nt<=0)$('hud').classList.remove('boost')}
+ if(tow)top*=1.03;let acc=car.acc;if(G.nt>0){G.nt-=dt;top*=1.14+.06*G.nb;acc*=1.5+.5*G.nb;if(G.nt<=0)$('hud').classList.remove('boost')}
  if(off){top*=G.nt>0?.75:.5}
  const safe=at(T,G.prof,G.s+G.v*.12);let brk=key.b&&!auto,v0=G.v;
  if((P.diff===0||auto)&&!G.dr){const lim=safe*(auto?.8:1.02);if(G.v>lim){brk=0;G.v=Math.max(lim,G.v-46*dt);acc=0}}
@@ -364,10 +365,10 @@ function step(dt){
  G.ax+=((G.v-v0)/dt-G.ax)*Math.min(1,dt*6);G.ay+=(yaw*G.v-G.ay)*Math.min(1,dt*6);
  // wall
  G.hitT-=dt;const lim=WALL-.75;if(Math.abs(G.x)>lim){const d=Math.sign(G.x),hard=Math.abs(Math.sin(G.mv))*G.v;G.x=d*lim;if(G.mv*d>0){G.v*=1-clamp(hard*.02,.004,.45);G.mv*=-.35;G.psi*=.2;G.dr=0}
-  if(hard>2.5&&G.hitT<=0){Snd.hit();G.hitT=.35;if(!calm)G.shake=Math.min(1,hard/14)}if(G.v>15){const q=pose(T,G.s,G.x+d*.9);for(let i=0;i<2;i++)puff('spark',q.x,q.y+.5,q.z,Math.sin(q.th)*G.v*.6,Math.cos(q.th)*G.v*.6)}}
+  if(!auto)Vib.rumble();if(hard>2.5&&G.hitT<=0){Snd.hit();if(!auto)Vib.crash(hard/14);G.hitT=.35;if(!calm)G.shake=Math.min(1,hard/14)}if(G.v>15){const q=pose(T,G.s,G.x+d*.9);for(let i=0;i<2;i++)puff('spark',q.x,q.y+.5,q.z,Math.sin(q.th)*G.v*.6,Math.cos(q.th)*G.v*.6)}}
  G.shake=Math.max(0,G.shake-dt*2.6);
  // smoke, dust, skid marks from the rear wheels
- const slide=G.dr||(brk&&G.v>20),dust=off&&G.v>12;if(slide||dust){const h=G.psi+G.slip,q=pose(T,G.s,G.x);const a=q.th-h,W=[-.85,.85].map(e=>({x:q.x-Math.sin(a)*1.4-Math.cos(a)*e,y:q.y,z:q.z-Math.cos(a)*1.4+Math.sin(a)*e}));if(slide&&!off&&G.pw)W.forEach((b,i)=>mark(G.pw[i],b,.14));G.pw=W;if(Math.random()<(calm?.2:.8)&&(G.dr||dust)){const b=W[Math.random()*2|0];puff(dust?'dust':'smoke',b.x,b.y+.3,b.z,Math.sin(q.th)*G.v*.25,Math.cos(q.th)*G.v*.25)}}else G.pw=null;
+ if(!auto&&dustOn(off))Vib.rumble();const slide=G.dr||(brk&&G.v>20),dust=off&&G.v>12;if(slide||dust){const h=G.psi+G.slip,q=pose(T,G.s,G.x);const a=q.th-h,W=[-.85,.85].map(e=>({x:q.x-Math.sin(a)*1.4-Math.cos(a)*e,y:q.y,z:q.z-Math.cos(a)*1.4+Math.sin(a)*e}));if(slide&&!off&&G.pw)W.forEach((b,i)=>mark(G.pw[i],b,.14));G.pw=W;if(Math.random()<(calm?.2:.8)&&(G.dr||dust)){const b=W[Math.random()*2|0];puff(dust?'dust':'smoke',b.x,b.y+.3,b.z,Math.sin(q.th)*G.v*.25,Math.cos(q.th)*G.v*.25)}}else G.pw=null;
  if(G.mode!=='trial')for(const c of T.cans){const z=wrap(c.s-G.s,L),up=G.t-c.t>7;c.o.visible=up;if(up&&Math.abs(z)<2.5+G.v*dt&&Math.abs(c.x-G.x)<1.7){c.t=G.t;G.nit=Math.min(3,G.nit+1);Snd.up(660,990);note('Nitro +1')}}
  rivals(dt);
  if(G.mode==='rush'){if(!G.over){G.time-=dt;if(G.s>=G.cp){G.cpn++;const a=Math.max(12.5,20-G.cpn*.75);G.time+=a;G.cp+=900;gate();note('Checkpoint  +'+Math.round(a)+' s');Snd.up(523,659,784,1047)}
@@ -377,6 +378,7 @@ function step(dt){
  G.rank=1+G.cars.filter(c=>c.s>G.s).length;
  if(G.over){G.over+=dt;if(G.over>2.6&&!G.shown){G.shown=1;results()}}}
 
+const dustOn=off=>off&&G.v>12;
 function rivals(dt){const T=G.T,L=T.L,rush=G.mode==='rush';
  for(const c of G.cars){
   const px=c.x;
@@ -393,7 +395,7 @@ function rivals(dt){const T=G.T,L=T.L,rush=G.mode==='rush';
   if(Math.abs(z)<len&&ax<wd){const d=G.x>=c.x?1:-1;
    if(Math.abs(z)<len*.7||ax>wd*.8){const p=(wd-ax)*.55;G.x+=d*p;c.x-=d*p*(c.tr?.2:.7);if(c.tr)c.off=c.x;if(G.hitT<=0)G.v*=.97}
    else if(z>0&&G.v>c.v){const h=G.v-c.v;G.v=c.v*(c.tr?.75:.95);c.v+=Math.min(6,h*.3);G.x+=d*.15;G.nt=Math.min(G.nt,.3);if(h>9&&!calm)G.shake=Math.min(1,h/25)}else if(z<0)c.v=Math.min(c.v,G.v*.96);
-   if(G.hitT<=0){Snd.hit();const q=pose(T,G.s,(G.x+c.x)/2);for(let i=0;i<(calm?3:10);i++)puff('spark',q.x,q.y+.6,q.z,Math.sin(q.th)*G.v*.7,Math.cos(q.th)*G.v*.7)}G.hitT=.45;c.pass=1}
+   if(G.hitT<=0){Snd.hit();if(!G.over)Vib.crash(z>0?.5:.2);const q=pose(T,G.s,(G.x+c.x)/2);for(let i=0;i<(calm?3:10);i++)puff('spark',q.x,q.y+.6,q.z,Math.sin(q.th)*G.v*.7,Math.cos(q.th)*G.v*.7)}G.hitT=.45;c.pass=1}
   if(rush&&!G.over){if(!c.pass&&z<-1&&z>-9){c.pass=1;if(ax<3.2&&G.v>42){G.close++;G.nit=Math.min(3,G.nit+.25);note('Close pass!');Snd.tone(1200,.08,.15,'triangle')}}if(c.s<G.s-40)traffic(560+Math.random()*260,c)}}
  if(rush&&G.cars.length<Math.min(24,13+G.cpn))traffic(600+Math.random()*200)}
 
@@ -474,7 +476,7 @@ function tick(dt){acc+=dt;while(acc>=1/60){acc-=1/60;step(1/60)}place(dt);if(run
  Snd.engine(G.cd>0?.12+.1*Math.sin(performance.now()/160):G.v/G.car.top,run==='race'&&!G.shown,Math.abs(G.x)>HALF+1.2,G.nt>0,G.dr&&run==='race'&&!G.shown,G.car.k==='formula'?1.7:G.car.k==='muscle'?.8:1.1)}
 
 /* ---------- screens ---------- */
-const show=(...a)=>['home','hud','pauseS','endS','load'].forEach(i=>$(i).classList.toggle('hide',!a.includes(i)));
+const show=(...a)=>['home','hud','pauseS','endS','load','setS'].forEach(i=>$(i).classList.toggle('hide',!a.includes(i)));
 /* building a new track takes a moment, so show a message first */
 function load(f){if(wT===TRACKS[P.track])return f();$('load').textContent='Loading '+TRACKS[P.track].n;$('load').classList.remove('hide');setTimeout(()=>{f();$('load').classList.add('hide')},40)}
 function home(){run='home';load(()=>{newGame('demo',true);show('home');paint()})}
@@ -497,7 +499,8 @@ $('cols').innerHTML=PAINT.map((c,i)=>`<button id="c${i}" aria-label="Paint ${i+1
 const swap=()=>{newGame('demo',true);paint()};[...$('cols').children].forEach((b,i)=>b.onclick=()=>{P.col=i;swap()});
 const pick=n=>{P.car=(P.car+n+4)%4;swap()};$('prevCar').onclick=()=>pick(-1);$('nextCar').onclick=()=>pick(1);
 $('start').onclick=$('again').onclick=$('restart').onclick=go;$('resume').onclick=resume;$('pause').onclick=pause;$('quit').onclick=$('toHome').onclick=home;
-$('next').onclick=()=>{P.track=(P.track+1)%4;store.set('prefs3',P);go()};$('mute1').onclick=$('mute2').onclick=()=>Snd.toggle();
+$('next').onclick=()=>{P.track=(P.track+1)%4;store.set('prefs3',P);go()};let setBack='home';const openSet=b=>{setBack=b;paintSet();show(...(b==='home'?['home']:['hud']),'setS')};$('gear').onclick=()=>openSet('home');$('gear2').onclick=()=>openSet('pause');$('setX').onclick=()=>show(...(setBack==='home'?['home']:['hud','pauseS']));
+$('mute1').onclick=$('mute2').onclick=()=>Snd.toggle();
 $('camB').onclick=()=>{P.cam=(P.cam+1)%3;store.set('prefs3',P);note(['Chase view','Close view','Bonnet view'][P.cam])};
 /* full screen and sideways, where the phone allows it */
 if(document.documentElement.requestFullscreen&&document.fullscreenEnabled)$('full').classList.remove('hide');

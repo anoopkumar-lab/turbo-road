@@ -91,6 +91,12 @@ svg{display:block}
 #pips i{width:14px;height:14px;border-radius:4px;background:rgba(255,255,255,.25);overflow:hidden;position:relative}
 #pips b{position:absolute;left:0;bottom:0;width:100%;background:#8fe3ff}
 
+body.tilt #bL,body.tilt #bR{display:none}
+body.tilt #bB,body.tilt #bN{width:min(34vw,140px);height:min(29vw,120px);bottom:22px;font-size:18px}
+body.tilt #bB{left:12px}body.tilt #bN{right:12px}
+.sl{margin:10px 2px 6px!important}
+#tiltBar{position:relative;height:16px;border-radius:8px;background:var(--line);margin:6px 0 10px}
+#tiltDot{position:absolute;left:50%;top:-4px;width:24px;height:24px;margin-left:-12px;border-radius:50%;background:var(--red)}
 /* sheets */
 .sheet{position:absolute;left:0;top:0;right:0;bottom:0;background:rgba(10,14,24,.55);display:flex;align-items:center;justify-content:center;padding:16px}
 .box{background:var(--card);border-radius:18px;padding:0 16px 16px;width:100%;max-width:420px;max-height:100%;overflow-y:auto}
@@ -120,7 +126,7 @@ svg{display:block}
 <canvas id="cv"></canvas>
 
 <div id="home">
-  <div class="head"><h1>Turbo<br>Road</h1><div class="col"><button class="ib mute" id="mute1" aria-label="Sound on or off"></button><button class="ib hide" id="full" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5" fill="none" stroke="currentColor" stroke-width="2.6"/></svg></button></div></div>
+  <div class="head"><h1>Turbo<br>Road</h1><div class="col"><button class="ib" id="gear" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M12 8a4 4 0 100 8 4 4 0 000-8zm0-6v4m0 12v4M2 12h4m12 0h4M5 5l2.800 2.800m8.400 8.400L19 19M5 19l2.800-2.800m8.400-8.400L19 5" fill="none" stroke="currentColor" stroke-width="2.6"/></svg></button><button class="ib mute" id="mute1" aria-label="Sound on or off"></button><button class="ib hide" id="full" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5" fill="none" stroke="currentColor" stroke-width="2.6"/></svg></button></div></div>
   <div class="carpick">
     <button class="ib" id="prevCar" aria-label="Previous car"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8" fill="none" stroke="currentColor" stroke-width="3.5"/></svg></button>
     <button class="ib" id="nextCar" aria-label="Next car"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8" fill="none" stroke="currentColor" stroke-width="3.5"/></svg></button>
@@ -157,8 +163,10 @@ svg{display:block}
   <p>The car accelerates by itself. Steer with the arrows. Tap Brake while turning to drift, and hold the turn to keep sliding. Drifts and blue canisters fill Nitro. The line on the road turns red where you should brake.</p>
   <p class="keys">Keyboard: arrow keys or A and D to steer, down to brake, space for nitro, C for camera, P to pause, M for sound.</p>
   <button class="go" id="resume">Resume</button>
-  <div class="two"><button class="sec" id="restart">Restart</button><button class="sec mute2" id="mute2"></button><button class="sec" id="quit">Home</button></div>
+  <div class="two"><button class="sec" id="restart">Restart</button><button class="sec mute2" id="mute2"></button><button class="sec" id="gear2">Settings</button><button class="sec" id="quit">Home</button></div>
 </div></div>
+
+<div id="setS" class="sheet hide"><div class="box"><div class="kerb"></div><h2>Settings</h2><div id="setL"></div><button class="go" id="setX">Done</button></div></div>
 
 <div id="endS" class="sheet hide"><div class="box"><div class="kerb"></div>
   <h2 id="eT"></h2><p id="eP"></p><ol id="eL"></ol>
@@ -168,6 +176,7 @@ svg{display:block}
 
 <div id="load">Loading Turbo Road</div>
 <script src="three.min.js"></script>
+<script src="settings.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

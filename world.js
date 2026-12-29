@@ -1,6 +1,6 @@
 /* Renderer, HDR picture, weather, and everything that stands around the road. */
 const cv=$('cv');let R;
-try{R=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'})}catch(e){$('load').textContent='This game needs 3D graphics (WebGL), which this browser has switched off.';throw e}
+try{R=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'})}catch(e){$('loadT').textContent='This game needs 3D graphics (WebGL), which this browser has switched off.';throw e}
 R.outputColorSpace=THREE.SRGBColorSpace;R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(60,1,.3,5000);
 const hemi=new THREE.HemisphereLight(),sun=new THREE.DirectionalLight();scene.add(hemi,sun,sun.target);

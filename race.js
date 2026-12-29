@@ -1,4 +1,6 @@
 /* One event, from lights to flag: driving, rivals, rules, camera and dials. */
+/* boost that refills by itself, in bars per second: one bar every 40 s */
+const REGEN=.025;
 const CARL=4.7,CARW=2.05;
 let G=null;const key={l:0,r:0,b:0};
 const fmt=t=>{const m=t/60|0,s=t-m*60;return m+':'+(s<10?'0':'')+s.toFixed(2)},ord=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th');
@@ -55,6 +57,7 @@ function step(dt){
  let top=car.top*SURF[sf].top*(E.cls==='rally'?1+(1-SURF[sf].top)*.5:1),tow=0,near=0;for(const c of G.cars){if(c.out)continue;const z=wrap(c.s-G.s,L);if(z>4&&z<26&&Math.abs(c.x-G.x)<1.5)tow=1;if(z>0&&z<G.v*1.15)near=1}
  if(tow){top*=T.oval?1.055:1.03;if(E.cls==='stock')G.nit=Math.min(3,G.nit+dt*.09)}G.tow=tow;
  const sm=((G.s%L)+L)%L;G.drs=0;if(form&&!env.wet&&!auto&&(near||G.type==='trial'||G.type==='quali')&&G.t>8)for(const[a,b]of T.drs){const z=((sm-a)%L+L)%L;if(z<b-a)G.drs=1}if(G.drs)top*=1.07;
+ if(G.nt<=0&&!G.demo&&!G.over)G.nit=Math.min(3,G.nit+dt*REGEN);
  let acc=car.acc;if(G.nt>0){G.nt-=dt;top*=1.14+.06*G.nb;acc*=1.5+.5*G.nb;if(G.nt<=0)$('hud').classList.remove('boost')}
  if(off)top*=G.nt>0?.75:E.cls==='rally'?.7:.5;if(G.type==='endure'&&G.fuel<=0)top*=.4;
  const lg=car.lat*G.mu[i]*(1-.2*G.wear),safe=at(T,G.prof,G.s+G.v*.12)*(1-.09*G.wear);let brk=key.b&&!auto,v0=G.v;

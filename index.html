@@ -81,7 +81,9 @@ h2{font-size:26px}h3{font:400 23px/1.1 "Racing Sans One",Barlow,sans-serif;margi
 #lights i.on{background:#ff1f2f;box-shadow:0 0 0 5px #0c0e13,0 0 26px 6px rgba(255,31,47,.7)}
 #hud::before{content:"";position:absolute;left:0;top:0;right:0;bottom:0;opacity:0;transition:opacity .25s;background:radial-gradient(ellipse at 50% 48%,transparent 45%,rgba(40,140,255,.42) 100%)}
 #hud.boost::before{opacity:1}
-#load{position:absolute;left:0;top:0;right:0;bottom:0;display:grid;place-items:center;text-align:center;padding:24px;background:rgba(16,21,32,.86);color:#fff;font:400 34px "Racing Sans One",Barlow,sans-serif}
+#load{position:absolute;left:0;top:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;text-align:center;padding:11vh 24px 7vh;background:#10131a url(load-tall.jpg) center/cover;color:#fff;text-shadow:0 2px 14px rgba(16,19,26,.75)}
+#load b{font:400 clamp(52px,15vmin,112px)/1 "Racing Sans One",Barlow,sans-serif}#loadT{margin-top:auto;font-size:18px}
+@media(orientation:landscape){#load{background-image:url(load-wide.jpg)}}
 #cols{display:flex;gap:2px;margin:0 -7px 8px}
 #cols button{flex:1;height:44px;display:grid;place-items:center}
 #cols i{width:100%;max-width:46px;height:26px;border-radius:8px;box-shadow:inset 0 0 0 2px rgba(128,134,148,.5)}
@@ -165,7 +167,7 @@ body.tilt #bB{left:12px}body.tilt #bN{right:12px}
 
 <div id="pauseS" class="sheet hide"><div class="box"><div class="kerb"></div>
   <h2>Paused</h2>
-  <p>The car accelerates by itself. Tap Brake while turning to drift, and hold the turn to keep sliding. Drifts and blue canisters fill Nitro; in formula cars, braking charges ERS. The line on the road turns red where you should brake.</p>
+  <p>The car accelerates by itself. Tap Brake while turning to drift, and hold the turn to keep sliding. Boost refills slowly by itself. Drifts and blue canisters fill Nitro faster; in formula cars, braking charges ERS. The line on the road turns red where you should brake.</p>
   <p class="keys">Keyboard: arrow keys or A and D to steer, down to brake, space for nitro, C for camera, P to pause, M for sound.</p>
   <button class="go" id="resume">Resume</button>
   <div class="two"><button class="sec" id="restart">Restart</button><button class="sec" id="gear2">Settings</button></div>
@@ -178,7 +180,7 @@ body.tilt #bB{left:12px}body.tilt #bN{right:12px}
   <button class="go" id="again">Race again</button>
   <div class="two"><button class="sec" id="alt">Menu</button></div>
 </div></div>
-<div id="load">Loading Turbo Road</div>
+<div id="load"><b>Turbo Road</b><span id="loadT">Loading</span></div>
 <script src="three.min.js"></script>
 <script src="circuits.js"></script>
 <script src="settings.js"></script>

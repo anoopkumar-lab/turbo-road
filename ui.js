@@ -43,7 +43,7 @@ function nextEvent(){for(let c=0;c<CHAPTERS.length;c++)if(stars()>=CHAPTERS[c].n
 const show=(...a)=>['home','hud','pauseS','endS','load','setS','evS'].forEach(i=>$(i).classList.toggle('hide',!a.includes(i)));
 function render(keep){const p=$('panel'),y=p.scrollTop,sx=$('scr')&&$('scr').scrollLeft;p.innerHTML='<div class="kerb"></div>'+VIEW[view]();p.scrollTop=keep?y:0;const sc=$('scr');if(sc){if(keep&&sx!=null)sc.scrollLeft=sx;else{const o=sc.querySelector('.on');if(o)sc.scrollLeft=o.offsetLeft-sc.offsetLeft-60}}}
 /* building a new track takes a moment, so show a message first */
-function load(id,f){if(wT===TR[id])return f();$('load').textContent='Loading '+TR[id].n;$('load').classList.remove('hide');setTimeout(()=>{f();$('load').classList.add('hide')},40)}
+function load(id,f){if(wT===TR[id])return f();$('loadT').textContent='Loading '+TR[id].n;$('load').classList.remove('hide');setTimeout(()=>{f();$('load').classList.add('hide')},40)}
 function showroom(){const T=view==='setup'?TR[S0().t]:wT||TR[S0().t],gar=view!=='setup',id=gar?(view==='career'&&tab==='garage'?shop:ME.car):carId(),o=ME.cars[id];load(T.id,()=>newGame({type:'race',demo:1,track:T.id,laps:1,car:CAR[id],col:gar?(o?o.col:0):P.col,cls:CAR[id].cls,n:0,diff:1,wx:view==='setup'&&P.wx!=='random'?P.wx:'clear',time:T.time||'sunset'}))}
 function goto(v){run='home';view=v;show('home');render();showroom()}
 function begin(E,c){Snd.init();if(tilting())screen.orientation&&0;ctx=c||null;cur=E;load(E.track,()=>{run='race';key.l=key.r=key.b=0;newGame(E);hudStart();show('hud');hud();warm=0})}
@@ -110,7 +110,7 @@ addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if(e.key
  else if(run==='pause'&&(e.key==='p'||e.key==='P'||e.key==='Escape'))resume()});
 addEventListener('keyup',e=>{if(KM[e.key])key[KM[e.key]]=0});addEventListener('blur',()=>{key.l=key.r=key.b=0});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();if(Snd.ac)Snd.ac.suspend()}else if(Snd.ac)Snd.ac.resume()});
-cv.addEventListener('webglcontextlost',e=>{e.preventDefault();$('load').textContent='The 3D view stopped. Reload the page to carry on.';show('load')});
+cv.addEventListener('webglcontextlost',e=>{e.preventDefault();$('loadT').textContent='The 3D view stopped. Reload the page to carry on.';show('load')});
 Post.init();gfxSet();const ro=new ResizeObserver(()=>{size();if(G){camera(0);draw()}});ro.observe(cv);
 paintMute();
 /* wait briefly for the lettering, which is also painted on signs */

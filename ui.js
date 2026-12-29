@@ -28,7 +28,7 @@ const VIEW={
   <div class="scr" id="scr">${tr.map(t=>`<button data-a="track" data-v="${t.id}" class="${t.id===s.t?'on':''}" aria-pressed="${t.id===s.t}"><img alt="" src="${thumb(t)}"><b>${t.n}</b><small>${t.c}</small></button>`).join('')}</div>
   <p class="info">${m.info[s.ty]} ${b?'<b>Best: '+b+'.</b>':''}</p>
   ${lapsOn?`<p class="sl">Laps</p>${seg('laps',m.laps.map(l=>[l,l]),s.laps)}`:''}
-  <p class="sl">Difficulty</p>${seg('diff',[[0,'Easy'],[1,'Normal'],[2,'Hard']],P.diff)}<p class="info">${['Brakes for you and helps you steer.','You brake. Some steering help.','Little help, no guide line, fast rivals.'][P.diff]}</p>
+  <p class="sl">Difficulty</p>${seg('diff',[[0,'Easy'],[1,'Normal'],[2,'Hard']],P.diff)}<p class="info">${['Brakes for you. Steer the right way and it helps you round the bend.','You brake. Some steering help.','Little help, no guide line, fast rivals.'][P.diff]}</p>
   <p class="sl">Weather</p><div class="chips">${[['random','Random'],...Object.entries(WEATHER).map(([k,w])=>[k,w.n])].map(([k,n])=>`<button data-a="wx" data-v="${k}" class="${P.wx===k?'on':''}">${n}</button>`).join('')}</div>
   ${P.mode==='formula'?`<p class="sl">Tyres</p>${seg('tyre',Object.entries(TYRE).map(([k,t])=>[k,t.n]),P.tyre)}<p class="info">Soft grips most and wears fastest. Wet tyres are the ones to have in rain.</p>`:''}
   <button class="go" data-a="start">Start</button>`},

@@ -17,7 +17,7 @@ function newGame(E){
  if(G)G.objs.forEach(o=>scene.remove(o));
  const T=TR[E.track],fresh=wT!==T;build(T);const want=makeEnv(T,E.time,E.wx);if(fresh||!env||env.key!==want.key)setEnv(want);else lightUp();
  const car=E.car,demo=E.demo,loop=E.type,hw=T.half;T.cans.forEach(c=>{c.t=-99;c.o.visible=!demo&&loop!=='trial'&&loop!=='quali'});world.gate.visible=loop==='rush';world.guide.visible=!demo&&E.diff<2;if(world.userData.pit)world.userData.pit.visible=loop==='endure';sp3.fill(0);sg.attributes.position.needsUpdate=true;ps=[];
- G={E,T,type:loop,demo,car,s:-6,x:-hw*.43,psi:0,mv:0,v:0,st:0,slip:0,dr:0,t:0,cd:demo?0:5.4,lit:0,nit:1,shed:0,chg:0,nb:1,nt:0,over:0,laps:[],lapT:0,shake:0,hitT:0,cars:[],objs:[],close:0,rec:[],recT:0,rank:1,drift:0,ay:0,ax:0,air:0,vy:0,fuel:1,tyre:TYRE[E.tyre]||TYRE.medium,wear:0,sun:1,
+ G={E,T,type:loop,demo,car,s:-6,x:-hw*.43,psi:0,mv:0,v:0,st:0,slip:0,dr:0,t:0,cd:demo?0:5.4,lit:0,nit:1,aid:0,shed:0,chg:0,nb:1,nt:0,over:0,laps:[],lapT:0,shake:0,hitT:0,cars:[],objs:[],close:0,rec:[],recT:0,rank:1,drift:0,ay:0,ax:0,air:0,vy:0,fuel:1,tyre:TYRE[E.tyre]||TYRE.medium,wear:0,sun:1,
   R:{hits:0,drift:0,bestDrift:0,top:0,pass:0,lead:0,air:0,full:0},split:0,note:0,fl:0,nf:6+Math.random()*8};
  const put=o=>{scene.add(o);G.objs.push(o);return o};G.me=put(makeCar(car.k,PAINT[E.col||0],0,car.cls==='gt'?null:7));
  const off=c=>T.surf.map(s=>{const m=SURF[s].mu,w=s==='tarmac'||s==='gravel'?env.mu:1;return(c==='rally'?m+(1-m)*.42:m)*w});
@@ -49,12 +49,22 @@ function pilot(){ // follows the racing line and goes round slower cars
 function nitro(){if(!G||G.demo||G.cd>0||G.over||G.nit<1)return;if(G.nt>0){if(OPT.nitro!=='all')return;const n=Math.floor(G.nit);G.nit-=n;G.nb+=n;G.nt=Math.max(G.nt,2.1)+n*.5;if(G.nb>=3)G.R.full=1;note(G.E.cls==='formula'?'Full ERS!':'Full nitro!')}else{G.nit--;G.nb=1;G.nt=2.1*(G.car.nx||1)}Vib.nitro(G.nb);Snd.up(300,500,800);$('hud').classList.add('boost')}
 function note(s,ms=1100){const n=$('note');n.textContent=s;n.classList.add('on');clearTimeout(note.t);note.t=setTimeout(()=>n.classList.remove('on'),ms)}
 
+/* Easy steering. Turning the right way for a bend hands most of the work to the racing line, and the help
+   lingers briefly so short taps are enough. The wrong way is softened, and the road edge nudges the car back. */
+function easyAid(steer,k,dt){const T=G.T,ka=at(T,T.k,G.s+G.v*.4),bend=Math.abs(ka)>Math.abs(k)?ka:k,inBend=Math.abs(bend)>.0025,right=inBend&&steer*bend>0&&Math.abs(steer)>.12;
+ G.aid+=((right?1:0)-G.aid)*Math.min(1,dt*(right?12:inBend?1.1:4));
+ if(inBend&&steer*bend<0)steer*=.3;
+ steer=lerp(steer,pilot(),.85*G.aid);
+ const out=Math.sign(G.x),e=clamp((Math.abs(G.x)-(T.half-2.8))/2.4,0,1);if(e>0&&(steer*out>0||G.mv*out>-.02)&&!(G.type==='endure'&&T.half-G.x<3&&steer>0))steer=lerp(steer,clamp(-out*.45-G.mv*3,-1,1),e*(right||!inBend?.9:.38+.52*G.aid));
+ return{steer,help:lerp(.66,1,G.aid)}}
+
 function step(dt){
  const T=G.T,L=T.L,car=G.car,E=G.E;
  if(G.cd>0){G.cd-=dt;const n=clamp(Math.floor(5.4-G.cd),0,5);if(n!==G.lit&&G.cd>0){G.lit=n;Snd.tone(420,.16,.3);lamps(n)}
   if(G.cd<=0){lamps(0);$('lights').classList.add('hide');note('Go!');Snd.tone(880,.6,.35);Vib.go(60)}G.v=0;return}
  if(G.demo)return;
- G.t+=dt;const auto=G.over,i=idx(T,G.s),sf=T.surf[i],steer=auto?pilot():tilting()&&!key.r&&!key.l?Tilt.v:key.r-key.l,help=auto?.8:[.66,.6,.46][E.diff],k=at(T,T.k,G.s),off=Math.abs(G.x)>T.half+1,fly=G.air>.04,form=E.cls==='formula';
+ G.t+=dt;const auto=G.over,i=idx(T,G.s),sf=T.surf[i];let steer=auto?pilot():tilting()&&!key.r&&!key.l?Tilt.v:key.r-key.l,help=auto?.8:[.72,.6,.46][E.diff];const k=at(T,T.k,G.s),off=Math.abs(G.x)>T.half+1,fly=G.air>.04,form=E.cls==='formula';
+ if(E.diff===0&&!auto&&!G.dr){const a=easyAid(steer,k,dt);steer=a.steer;help=a.help}
  // speed
  let top=car.top*SURF[sf].top*(E.cls==='rally'?1+(1-SURF[sf].top)*.5:1),tow=0,near=0;for(const c of G.cars){if(c.out)continue;const z=wrap(c.s-G.s,L);if(z>4&&z<26&&Math.abs(c.x-G.x)<1.5)tow=1;if(z>0&&z<G.v*1.15)near=1}
  if(tow){top*=T.oval?1.055:1.03;if(E.cls==='stock')G.nit=Math.min(3,G.nit+dt*.09)}G.tow=tow;
@@ -114,7 +124,7 @@ function pace(c){G.pn=c;const e=$('pace');e.classList.remove('hide');e.innerHTML
 
 function rivals(dt){const T=G.T,L=T.L,rush=G.type==='rush',A=G.ai,lm=T.half-1.3;
  for(const c of G.cars){if(c.out)continue;const px=c.x;
-  if(!c.tr){const gap=c.s-G.s,i=idx(T,c.s);let want=at(T,G.aprof,c.s+c.v*.1)*c.skill*(1-clamp(gap/900,-.05,G.type==='duel'?.05:[.12,.08,.04][G.E.diff??1]));if(c.fin)want*=.7;
+  if(!c.tr){const gap=c.s-G.s,i=idx(T,c.s);let want=at(T,G.aprof,c.s+c.v*.1)*c.skill*(1-(G.E.diff===0&&!G.demo?clamp(gap/(gap<0?650:500),-.155,G.type==='duel'?.12:.15):clamp(gap/900,-.05,G.type==='duel'?.05:[.12,.08,.04][G.E.diff??1])));if(c.fin)want*=.7;
    if(G.type==='endure'&&!c.fin){const sm=((c.s%L)+L)%L;if(c.s>L&&!c.pit&&sm>30&&sm<110&&c.w%3<2){c.pit=6}if(c.pit>0){c.pit-=dt;want=4;if(c.pit<=0)c.pit=-1}}
    c.w+=dt*.3;let tx=(T.oval?c.ln+Math.sin(c.w)*1.2:at(T,T.line,c.s+c.v*.3)*.8+Math.sin(c.w)*1.4+c.ln*.4),blk=0;if(c.pit>0)tx=T.half+1;
    const see=(z,x,v)=>{if(z>0&&z<9+Math.max(0,c.v-v)*1.5&&v<c.v+2){if(Math.abs(x-tx)<2.7)tx=x>0?x-3:x+3;if(z<CARL+3+Math.max(0,c.v-v)*.5&&Math.abs(x-c.x)<2.2)blk=Math.max(1,v)}else if(Math.abs(z)<CARL+.6&&Math.abs(x-c.x)<2.7)tx=c.x+Math.sign(c.x-x||1)*1.2;if(z>4&&z<24&&Math.abs(x-c.x)<1.5&&T.oval)want*=1.004};

@@ -1,7 +1,7 @@
 /* One event, from lights to flag: driving, rivals, rules, camera and dials. */
 /* Boost refill. A slow trickle all the time, in bars per second, plus energy won back under braking:
    the more speed a stop sheds, and the faster you were going, the more it pays. */
-const REGEN=.017,HARVEST={formula:.6,other:.36};
+const REGEN=1/30,HARVEST={formula:.6,other:.36};
 function harvest(v0,v){const lost=v0-v;if(lost<=0||G.over)return 0;G.shed+=lost;const e=(v0*v0-v*v)/(G.car.top*G.car.top);return e*(.55+Math.min(1.1,G.shed/32))*(G.E.cls==='formula'?HARVEST.formula:HARVEST.other)}
 const CARL=4.7,CARW=2.05;
 let G=null;const key={l:0,r:0,b:0};

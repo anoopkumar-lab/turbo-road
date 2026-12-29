@@ -1,6 +1,8 @@
 /* One event, from lights to flag: driving, rivals, rules, camera and dials. */
-/* boost that refills by itself, in bars per second: one bar every 40 s */
-const REGEN=.025;
+/* Boost refill. A slow trickle all the time, in bars per second, plus energy won back under braking:
+   the more speed a stop sheds, and the faster you were going, the more it pays. */
+const REGEN=.017,HARVEST={formula:.6,other:.36};
+function harvest(v0,v){const lost=v0-v;if(lost<=0||G.over)return 0;G.shed+=lost;const e=(v0*v0-v*v)/(G.car.top*G.car.top);return e*(.55+Math.min(1.1,G.shed/32))*(G.E.cls==='formula'?HARVEST.formula:HARVEST.other)}
 const CARL=4.7,CARW=2.05;
 let G=null;const key={l:0,r:0,b:0};
 const fmt=t=>{const m=t/60|0,s=t-m*60;return m+':'+(s<10?'0':'')+s.toFixed(2)},ord=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th');
@@ -15,7 +17,7 @@ function newGame(E){
  if(G)G.objs.forEach(o=>scene.remove(o));
  const T=TR[E.track],fresh=wT!==T;build(T);const want=makeEnv(T,E.time,E.wx);if(fresh||!env||env.key!==want.key)setEnv(want);else lightUp();
  const car=E.car,demo=E.demo,loop=E.type,hw=T.half;T.cans.forEach(c=>{c.t=-99;c.o.visible=!demo&&loop!=='trial'&&loop!=='quali'});world.gate.visible=loop==='rush';world.guide.visible=!demo&&E.diff<2;if(world.userData.pit)world.userData.pit.visible=loop==='endure';sp3.fill(0);sg.attributes.position.needsUpdate=true;ps=[];
- G={E,T,type:loop,demo,car,s:-6,x:-hw*.43,psi:0,mv:0,v:0,st:0,slip:0,dr:0,t:0,cd:demo?0:5.4,lit:0,nit:1,nb:1,nt:0,over:0,laps:[],lapT:0,shake:0,hitT:0,cars:[],objs:[],close:0,rec:[],recT:0,rank:1,drift:0,ay:0,ax:0,air:0,vy:0,fuel:1,tyre:TYRE[E.tyre]||TYRE.medium,wear:0,sun:1,
+ G={E,T,type:loop,demo,car,s:-6,x:-hw*.43,psi:0,mv:0,v:0,st:0,slip:0,dr:0,t:0,cd:demo?0:5.4,lit:0,nit:1,shed:0,chg:0,nb:1,nt:0,over:0,laps:[],lapT:0,shake:0,hitT:0,cars:[],objs:[],close:0,rec:[],recT:0,rank:1,drift:0,ay:0,ax:0,air:0,vy:0,fuel:1,tyre:TYRE[E.tyre]||TYRE.medium,wear:0,sun:1,
   R:{hits:0,drift:0,bestDrift:0,top:0,pass:0,lead:0,air:0,full:0},split:0,note:0,fl:0,nf:6+Math.random()*8};
  const put=o=>{scene.add(o);G.objs.push(o);return o};G.me=put(makeCar(car.k,PAINT[E.col||0],0,car.cls==='gt'?null:7));
  const off=c=>T.surf.map(s=>{const m=SURF[s].mu,w=s==='tarmac'||s==='gravel'?env.mu:1;return(c==='rally'?m+(1-m)*.42:m)*w});
@@ -60,12 +62,13 @@ function step(dt){
  if(G.nt<=0&&!G.demo&&!G.over)G.nit=Math.min(3,G.nit+dt*REGEN);
  let acc=car.acc;if(G.nt>0){G.nt-=dt;top*=1.14+.06*G.nb;acc*=1.5+.5*G.nb;if(G.nt<=0)$('hud').classList.remove('boost')}
  if(off)top*=G.nt>0?.75:E.cls==='rally'?.7:.5;if(G.type==='endure'&&G.fuel<=0)top*=.4;
- const lg=car.lat*G.mu[i]*(1-.2*G.wear),safe=at(T,G.prof,G.s+G.v*.12)*(1-.09*G.wear);let brk=key.b&&!auto,v0=G.v;
- if((E.diff===0||auto)&&!G.dr){const lim=safe*(auto?.8:1.02);if(G.v>lim){brk=0;G.v=Math.max(lim,G.v-46*dt);acc=0}}
+ const lg=car.lat*G.mu[i]*(1-.2*G.wear),safe=at(T,G.prof,G.s+G.v*.12)*(1-.09*G.wear);let brk=key.b&&!auto,v0=G.v,slowed=0;
+ if((E.diff===0||auto)&&!G.dr){const lim=safe*(auto?.8:1.02);if(G.v>lim){brk=0;G.v=Math.max(lim,G.v-46*dt);acc=0;slowed=1}}
  // tapping the brake while turning starts a slide; hold the steering to keep it going
  if(brk&&!G.pb&&Math.abs(G.st)>.35&&G.v>20&&!off&&!fly)G.dr=Math.sign(G.st);G.pb=brk;
  if(G.dr&&(Math.sign(steer)!==G.dr||G.v<14||off))G.dr=0;
- if(G.dr){G.v-=(brk?17:7)*dt;G.drift+=dt;G.R.drift+=dt;G.R.bestDrift=Math.max(G.R.bestDrift,G.drift);if(!form)G.nit=Math.min(3,G.nit+dt*.42)}else{if(G.drift>1.2)note('Drift '+G.drift.toFixed(1)+' s');G.drift=0;if(brk&&!fly){G.v-=44*Math.max(.6,G.mu[i])*dt;if(form&&G.v>15)G.nit=Math.min(3,G.nit+dt*.3)}}
+ if(G.dr){G.v-=(brk?17:7)*dt;G.drift+=dt;G.R.drift+=dt;G.R.bestDrift=Math.max(G.R.bestDrift,G.drift);if(!form)G.nit=Math.min(3,G.nit+dt*.32)}else{if(G.drift>1.2)note('Drift '+G.drift.toFixed(1)+' s');G.drift=0;if(brk&&!fly)G.v-=44*Math.max(.6,G.mu[i])*dt}
+ if((brk||slowed)&&!off&&!fly){const e=harvest(v0,Math.max(0,G.v))*(brk?1:.5);G.nit=Math.min(3,G.nit+e);G.chg=Math.max(G.chg*.9,e/dt)}else{G.shed*=.95;G.chg*=.85}
  if(G.v<top){if(!brk)G.v+=acc*(1-(G.v/top)**2*.94)*Math.min(1,.45+.55*G.mu[i]+G.v/60)*dt}else G.v=Math.max(top,G.v-(off?26:9)*dt);
  G.v=Math.max(0,G.v-at(T,T.slope,G.s)*6*dt);G.R.top=Math.max(G.R.top,G.v*3.6);
  // steering: tyres can only turn the car so hard at speed; banking helps
@@ -190,7 +193,7 @@ function lamps(n){[...$('lights').children].forEach((e,i)=>e.classList.toggle('o
 function set(id,v){if(G.hud[id]!==v){G.hud[id]=v;$(id).innerHTML=v}}
 let ht=0;
 function hud(dt=1){const L=G.T.L,E=G.E;set('hSpd',''+Math.round(G.v*3.6));$('arc').style.strokeDashoffset=100-clamp(G.v/G.car.top/1.12,0,1)*100;
- const pp=$('pips').children;for(let i=0;i<3;i++)pp[i].firstChild.style.height=clamp(G.nit-i,0,1)*100+'%';$('bN').classList.toggle('no',G.nit<1);
+ const pp=$('pips').children;for(let i=0;i<3;i++)pp[i].firstChild.style.height=clamp(G.nit-i,0,1)*100+'%';$('bN').classList.toggle('no',G.nit<1);$('bN').classList.toggle('chg',G.chg>.12&&G.nit<3);
  if((ht+=dt)<.08)return;ht=0;const left=G.cars.filter(c=>!c.out).length+1;
  if(['rush','drift','elim'].includes(G.type)){set('hPos',Math.max(0,Math.ceil(G.time))+'<em> s</em>');set('hLap',G.type==='rush'?(Math.max(0,G.s)/1000).toFixed(1)+' km':G.type==='elim'?ord(G.rank)+' of '+left:G.R.drift.toFixed(1)+' s drift');set('hTime',G.type==='rush'?G.close+' close passes':G.type==='elim'?(G.rank===left?'You are last!':'Stay off last place'):'Tap Brake in a turn')}
  else{const rc=G.cars.length>0;set('hPos',rc?(G.place||G.rank)+'<em>/'+(G.cars.length+1)+'</em>':fmt(G.end||G.t).slice(0,-1));set('hLap',G.type==='stage'?Math.round(clamp(G.s/L,0,1)*100)+'% of stage':G.type==='quali'?'Qualifying lap':'Lap '+clamp(Math.floor(G.s/L)+1,1,E.laps)+' of '+E.laps);set('hTime',rc?fmt(G.end||G.t).slice(0,-1):G.ghost&&G.gd!=null?(G.gd>G.s?'Behind ':'Ahead ')+(Math.abs(G.gd-G.s)|0)+' m':'Target '+fmt(G.type==='stage'?G.best:G.par*(G.type==='quali'?1:E.laps*1.05)).slice(0,-1))}

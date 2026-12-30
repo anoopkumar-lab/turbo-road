@@ -54,6 +54,11 @@ const OFFERS=[['KITE TYRES','podium',3,'Finish in the top three in 3 events',400
 
 const ME=Object.assign({cr:2500,xp:0,cars:{pip:{up:{},col:2}},car:'pip',ev:{},ach:{},st:{},titles:0,sea:{},con:null,conN:0,day:''},store.get('career',{}));
 ME.st=Object.assign({races:0,wins:0,podium:0,km:0,drift:0,bestDrift:0,top:0,pass:0,cleanr:0,air:0,rush:0,full:0,tracks:{},won:{}},ME.st);
+ME.won3=ME.won3||{};
+/* earned stars are gold, the rest are unlit */
+const star=on=>`<s${on?'':' class="no"'}>★</s>`,starRow=n=>`<span class="sr" role="img" aria-label="${n} of 3 stars">${[0,1,2].map(i=>star(i<n)).join('')}</span>`;
+/* which of an event's three stars are earned; older saves only kept the count */
+const starsOf=id=>{const n=ME.ev[id]||0,w=ME.won3[id];return w&&w[0]+w[1]+w[2]===n?w:[n>0,n>1,n>2]};
 const saveMe=()=>store.set('career',ME);
 const stars=()=>Object.values(ME.ev).reduce((a,b)=>a+b,0),lvlOf=x=>1+Math.floor(Math.sqrt(x/250)),lvlXp=l=>(l-1)**2*250;
 const TITLES=['Learner','Rookie','Club racer','Contender','Podium regular','Pro','Star driver','Ace','Champion','Legend'];
@@ -67,7 +72,7 @@ function daily(){const d=new Date(),k=[d.getFullYear(),d.getMonth()+1,d.getDate(
 /* after any event: update records, pay, stars, contracts, achievements. Returns lines to show. */
 function settle(res,ctx){const s=ME.st,out=[];s.races++;s.km+=res.km;s.drift+=res.drift;s.bestDrift=Math.max(s.bestDrift,res.bestDrift);s.top=Math.max(s.top,res.top);s.pass+=res.pass;s.air+=res.air;s.full+=res.full;s.tracks[res.track]=1;if(res.win){s.wins++;s.won[res.track]=1}if(res.place&&res.place<=3)s.podium++;if(res.hits<=2)s.cleanr++;if(res.type==='rush')s.rush=Math.max(s.rush,res.score);
  let xp=Math.round(40+res.km*12+(res.win?90:res.place<=3?50:0)),cr=0;
- if(ctx&&ctx.ev){const e=ctx.ev,had=ME.ev[ctx.id]||0,n=(res.ok?1:0)+(res.win?1:0)+(res.goal&&res.ok?1:0),got=Math.max(had,n);cr=Math.round(e[8]*(res.win?1:res.ok?.6:.15)*(had>=2?.4:1)/10)*10;if(got>had){ME.ev[ctx.id]=got;xp+=60*(got-had)}out.push(['Stars','★'.repeat(n)+'☆'.repeat(3-n)]);
+ if(ctx&&ctx.ev){const e=ctx.ev,had=ME.ev[ctx.id]||0,n=(res.ok?1:0)+(res.win?1:0)+(res.goal&&res.ok?1:0),got=Math.max(had,n);cr=Math.round(e[8]*(res.win?1:res.ok?.6:.15)*(had>=2?.4:1)/10)*10;if(n>=had)ME.won3[ctx.id]=[res.ok,res.win,res.goal&&res.ok].map(x=>x?1:0);if(got>had){ME.ev[ctx.id]=got;xp+=60*(got-had)}out.push(['Stars',starRow(n)]);
   if(ctx.boss&&res.win&&!ME.cars[ctx.boss[2]]){ME.cars[ctx.boss[2]]={up:{},col:0};out.push([ctx.boss[0]+' hands you the keys',CAR[ctx.boss[2]].n])}else if(ctx.boss&&res.win&&had<2){cr+=15000;out.push(['Rival bonus','+15,000'])}}
  if(ctx&&ctx.daily){if(res.ok&&ME.day!==ctx.daily.key){ME.day=ctx.daily.key;cr=ctx.daily.pay*(res.win?2:1)}}
  if(ctx&&ctx.season){const S=ctx.season,t=ME.sea[S.id];const names=res.order;names.forEach((n,i)=>t.pts[n]=(t.pts[n]||0)+(PTS[i]||0));t.i++;cr=Math.round(4000*(PTS[res.place-1]||1)/25+500);const tb=Object.entries(t.pts).sort((a,b)=>b[1]-a[1]);out.push(['Season points',(t.pts.You||0)+' ('+ord(tb.findIndex(x=>x[0]==='You')+1)+')']);
